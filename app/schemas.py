@@ -85,3 +85,35 @@ class OfferRead(BaseModel):
     discount_percent: float | None
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class PriceObservationCreate(BaseModel):
+    price: MoneyIn
+    previous_price: MoneyIn | None = None
+
+    @model_validator(mode="after")
+    def check_prices(self):
+        if self.previous_price is not None and self.price > self.previous_price:
+            raise ValueError("price não pode ser maior que previous_price.")
+        return self
+
+
+class PriceHistoryRead(BaseModel):
+    id: int
+    offer_id: int
+    price: MoneyOut
+    previous_price: MoneyOut | None
+    recorded_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
+
+
+class PriceStats(BaseModel):
+    offer_id: int
+    days: int
+    observations: int
+    lowest: MoneyOut | None
+    highest: MoneyOut | None
+    average: MoneyOut | None
+    current: MoneyOut | None
+    is_lowest_price: bool | None
