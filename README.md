@@ -1,6 +1,12 @@
-# DealFlow — MVP 0.3
+# DealFlow — MVP 0.3.1
 
 Central própria para coletar, revisar e futuramente distribuir ofertas. Hoje existe a API interna e o fluxo de aprovação manual. Nenhuma publicação externa é feita ainda.
+
+## O que mudou na 0.3.1
+- Rotas separadas por assunto em `app/routers/` (`offers.py` e `prices.py`); o `main.py` ficou só com a montagem do app.
+- Tradução de erros do negócio para HTTP isolada em `app/errors.py`.
+- Testes automáticos no GitHub (GitHub Actions): a cada pull request e a cada push na `main`, os testes rodam em Python 3.11 e 3.12.
+- Nenhuma rota ou comportamento mudou. A única diferença visível no `/docs` é que as rotas de preço agora aparecem num grupo próprio, `prices`.
 
 ## O que mudou na 0.3
 - Histórico de preços (`PriceHistory`): o preço inicial da oferta já entra no histórico, e novos preços são registrados por uma rota própria.
@@ -41,6 +47,24 @@ Abra `http://127.0.0.1:8000/docs`, clique em **Authorize** e informe a sua `API_
 python -m pytest
 ```
 Os testes usam um banco temporário em memória e não mexem no `dealflow.db`.
+
+## Estrutura do projeto
+```
+app/
+  main.py            monta o app (rotas, erros, banco)
+  routers/           uma rota por assunto: offers.py, prices.py
+  services/          regras de negócio: workflow.py, pricing.py
+  models.py          tabelas
+  schemas.py         formatos de entrada e saída da API
+  exceptions.py      erros do negócio (sem HTTP)
+  errors.py          traduz esses erros para respostas HTTP
+  security.py        chave de API
+  connectors/        contratos para fontes de ofertas (futuro)
+  publishers/        contratos para canais de distribuição (futuro)
+tests/               testes automatizados (pytest)
+.github/workflows/   testes automáticos no GitHub
+```
+Para criar uma funcionalidade nova, o caminho normal é: um arquivo em `routers/`, outro em `services/` se houver regra de negócio, e testes em `tests/`.
 
 ## Rotas
 Todas, exceto `/health`, exigem o header `X-API-Key`.
