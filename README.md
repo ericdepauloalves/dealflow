@@ -1,6 +1,14 @@
-# DealFlow — MVP 0.2
+# DealFlow — MVP 0.3
 
 Central própria para coletar, revisar e futuramente distribuir ofertas. Hoje existe a API interna e o fluxo de aprovação manual. Nenhuma publicação externa é feita ainda.
+
+## O que mudou na 0.3
+- Histórico de preços (`PriceHistory`): o preço inicial da oferta já entra no histórico, e novos preços são registrados por uma rota própria.
+- Só **mudanças** de preço viram registro (o mesmo preço duas vezes seguidas não duplica).
+- Estatísticas por oferta: menor, maior e média de preço numa janela de dias (padrão 90) e se o preço atual é o menor do período.
+- Novo erro de negócio (`InconsistentPrice`): preço novo maior que o `previous_price` em vigor é recusado.
+
+> **Atualizando da 0.2?** Não precisa apagar o banco: a tabela nova é criada sozinha. As ofertas antigas começam sem histórico, e ele passa a existir quando você registrar um preço novo para elas.
 
 ## O que mudou na 0.2
 - Preços em decimal exato (`Numeric`), sem erros de arredondamento.
@@ -41,17 +49,21 @@ Todas, exceto `/health`, exigem o header `X-API-Key`.
 - `GET /offers` — listar ofertas; opcionais `?status=pending_approval&limit=50&offset=0`
 - `POST /offers/{id}/approve` — aprovar oferta
 - `POST /offers/{id}/reject` — rejeitar oferta (motivo opcional)
+- `POST /offers/{id}/prices` — registrar novo preço (`201` se mudou, `200` se era igual ao último)
+- `GET /offers/{id}/prices` — histórico de preços (do mais antigo ao mais novo); opcionais `limit`/`offset`
+- `GET /offers/{id}/price-stats` — menor/maior/média no período; opcional `?days=90`
 
 ## Estados
 `pending_approval` → `approved` ou `rejected`. A publicação será uma etapa separada, conectada apenas às ofertas aprovadas.
 
 ## Próximas etapas
-1. Tabela de publicações (`Publication`) e histórico de preços (`PriceHistory`).
+1. Tabela de publicações (`Publication`) e estados `published`/`expired`.
 2. Publisher de Telegram com modo `dry-run`.
 3. Expiração de ofertas e logs.
-4. Dashboard de revisão e de preços.
+4. Dashboard de revisão e de preços (gráficos do histórico).
 5. Conectores oficiais/permitidos por marketplace.
 6. Publishers WhatsApp Cloud API, Instagram Graph API e Pinterest API.
+7. Migrações com Alembic (necessárias quando uma tabela existente mudar).
 
 ## Como este projeto foi feito
 O MVP inicial foi gerado com o ChatGPT e evoluído com o Claude. Eu defini o objetivo (uma central de curadoria de ofertas com aprovação humana), escolhi as prioridades de cada versão e uso o projeto para aprender FastAPI, SQLAlchemy, testes automatizados e versionamento com Git.

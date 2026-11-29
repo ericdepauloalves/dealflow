@@ -2,8 +2,8 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 
-from sqlalchemy import DateTime, Integer, Numeric, String, Text, UniqueConstraint
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
 
@@ -39,8 +39,31 @@ class Offer(Base):
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=lambda: datetime.now(timezone.utc))
     reviewed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
+    price_history: Mapped[list["PriceHistory"]] = relationship(
+        back_populates="offer",
+        cascade="all, delete-orphan",
+        order_by="PriceHistory.recorded_at, PriceHistory.id",
+    )
+
     @property
     def discount_percent(self) -> float | None:
         if self.current_price is None or not self.previous_price or self.previous_price <= 0:
             return None
         return float(round((1 - self.current_price / self.previous_price) * 100, 1))
+
+
+class PriceHistory(Base):
+    """Uma 'foto' do preço de uma oferta em um momento. Só mudanças de preço viram registro."""
+
+    __tablename__ = "price_history"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    price: Mapped[Decimal] = mapped_column(Numeric(12, 2))
+    # Preço "de" (riscado) que valia nesse momento, se houver.
+    previous_price: Mapped[Decimal | None] = mapped_column(Numeric(12, 2), nullable=True)
+    recorded_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc), index=True
+    )
+
+    offer: Mapped["Offer"] = relationship(back_populates="price_history")
