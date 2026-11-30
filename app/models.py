@@ -2,7 +2,7 @@ from datetime import datetime, timezone
 from decimal import Decimal
 from enum import Enum
 
-from sqlalchemy import DateTime, ForeignKey, Integer, Numeric, String, Text, UniqueConstraint
+from sqlalchemy import DateTime, ForeignKey, Index, Integer, Numeric, String, Text, UniqueConstraint, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.db import Base
@@ -14,6 +14,16 @@ class OfferStatus(str, Enum):
     REJECTED = "rejected"
     PUBLISHED = "published"
     EXPIRED = "expired"
+
+
+class Channel(str, Enum):
+    TELEGRAM = "telegram"
+
+
+class PublicationStatus(str, Enum):
+    DRY_RUN = "dry_run"      # simulação: o texto foi gerado e guardado, nada foi enviado
+    PUBLISHED = "published"  # enviado de verdade
+    FAILED = "failed"        # tentativa de envio que falhou
 
 
 class Offer(Base):
@@ -44,6 +54,11 @@ class Offer(Base):
         cascade="all, delete-orphan",
         order_by="PriceHistory.recorded_at, PriceHistory.id",
     )
+    publications: Mapped[list["Publication"]] = relationship(
+        back_populates="offer",
+        cascade="all, delete-orphan",
+        order_by="Publication.id",
+    )
 
     @property
     def discount_percent(self) -> float | None:
@@ -67,3 +82,34 @@ class PriceHistory(Base):
     )
 
     offer: Mapped["Offer"] = relationship(back_populates="price_history")
+
+
+class Publication(Base):
+    """Registro de cada tentativa de publicar uma oferta em um canal (inclusive simulações)."""
+
+    __tablename__ = "publications"
+    # Uma oferta só pode ter UMA publicação real por canal. Simulações e falhas podem se repetir.
+    __table_args__ = (
+        Index(
+            "uq_publication_offer_channel_published",
+            "offer_id",
+            "channel",
+            unique=True,
+            sqlite_where=text("status = 'published'"),
+            postgresql_where=text("status = 'published'"),
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True)
+    offer_id: Mapped[int] = mapped_column(ForeignKey("offers.id", ondelete="CASCADE"), index=True)
+    channel: Mapped[str] = mapped_column(String(30))
+    status: Mapped[str] = mapped_column(String(20), index=True)
+    # ID da mensagem no canal (preenchido só quando foi enviada de verdade).
+    external_id: Mapped[str | None] = mapped_column(String(160), nullable=True)
+    message: Mapped[str] = mapped_column(Text)
+    error: Mapped[str | None] = mapped_column(Text, nullable=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), default=lambda: datetime.now(timezone.utc)
+    )
+
+    offer: Mapped["Offer"] = relationship(back_populates="publications")

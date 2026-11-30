@@ -5,8 +5,8 @@ from fastapi import FastAPI
 from app.config import settings
 from app.db import Base, engine
 from app.errors import register_exception_handlers
-from app.models import Offer, PriceHistory  # noqa: F401  (registra as tabelas no create_all)
-from app.routers import offers, prices
+from app.models import Offer, PriceHistory, Publication  # noqa: F401  (registra as tabelas no create_all)
+from app.routers import offers, prices, publications
 
 
 @asynccontextmanager
@@ -17,7 +17,7 @@ async def lifespan(app: FastAPI):
 
 app = FastAPI(
     title=settings.app_name,
-    version="0.3.1",
+    version="0.4.0",
     description="Central própria de curadoria e distribuição de ofertas.",
     lifespan=lifespan,
 )
@@ -32,3 +32,4 @@ def health():
 
 app.include_router(offers.router)
 app.include_router(prices.router)
+app.include_router(publications.router)

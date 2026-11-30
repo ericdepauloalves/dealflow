@@ -14,6 +14,8 @@ from pydantic import (
     model_validator,
 )
 
+from app.models import Channel
+
 _http_url = TypeAdapter(HttpUrl)
 
 
@@ -117,3 +119,22 @@ class PriceStats(BaseModel):
     average: MoneyOut | None
     current: MoneyOut | None
     is_lowest_price: bool | None
+
+
+class PublishRequest(BaseModel):
+    channel: Channel = Channel.TELEGRAM
+    # Seguro por padrão: sem pedir explicitamente dry_run=false, nada é enviado.
+    dry_run: bool = True
+
+
+class PublicationRead(BaseModel):
+    id: int
+    offer_id: int
+    channel: str
+    status: str
+    external_id: str | None
+    message: str
+    error: str | None
+    created_at: datetime
+
+    model_config = ConfigDict(from_attributes=True)
