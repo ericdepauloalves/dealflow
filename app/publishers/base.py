@@ -1,4 +1,5 @@
 from typing import Protocol
+
 from app.models import Offer
 
 
@@ -7,6 +8,10 @@ class Publisher(Protocol):
 
     name: str
 
-    def publish(self, offer: Offer) -> str:
-        """Publica uma oferta já aprovada e retorna o ID externo da publicação."""
+    def publish(self, offer: Offer, text: str) -> str:
+        """Envia o texto já pronto de uma oferta aprovada e retorna o ID da mensagem no canal.
+
+        Deve levantar `PublishError` (app.exceptions) em caso de falha, com uma mensagem
+        que NUNCA contenha tokens ou outros segredos.
+        """
         ...
